@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fruit Sound & Learning Game with Quiz</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: url('Yellow and Green Cute Illustrated Fruits Game Fun Presentation.jpg') no-repeat center center fixed;
+      background-size: cover;
+      text-align: center;
+      padding: 20px;
+      color: #333;
+      position: relative;
+      z-index: 0;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.3);
+      z-index: -1;
+      pointer-events: none;
+    }
+    h1 {
+      margin-bottom: 30px;
+      color: #2c3e50;
+      text-shadow: 2px 2px #fff;
+    }
+    .emoji {
+      font-size: 100px;
+      margin: 15px;
+      cursor: pointer;
+      display: inline-block;
+      transition: transform 0.3s;
+      background-color: #fff;
+      box-shadow: #45a049;
+    }
+    .emoji:hover {
+      transform: scale(1.2);
+    }
+    .info-box {
+      margin-top: 40px;
+    }
+    .color-box {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgb(11, 0, 0);
+      font-size: 24px;
+      font-weight: bold;
+      border-radius: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+    #fruitName {
+      font-size: 36px;
+      margin-top: 20px;
+      font-weight: bold;
+      text-shadow: 1px 1px #fff;
+      font-style: italic;
+      font-family: cursive;
+    }
+    #quizPrompt {
+      font-size: 28px;
+      font-weight: bold;
+      margin-top: 30px;
+      color: #222;
+      text-shadow: 1px 1px #fff;
+    }
+    #score {
+      font-size: 24px;
+      margin-top: 15px;
+      font-weight: bold;
+      color: #444;
+      text-shadow: 1px 1px #eee;
+    }
+    #nextBtn {
+      margin-top: 25px;
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      background-color: #4CAF50;
+      color: white;
+      box-shadow: 0 4px #3e8e41;
+      transition: background-color 0.3s;
+    }
+    #nextBtn:hover {
+      background-color: #45a049;
+    }
+    #soundToggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      font-size: 30px;
+      cursor: pointer;
+      z-index: 10;
+    }
+    #volumeSlider {
+      position: fixed;
+      top: 70px;
+      right: 20px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <h1>🍓 Click a Fruit to Learn! 🍌</h1>
+  <div id="soundToggle" title="Toggle Sound">🔊</div>
+  <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1" />
+
+  <div id="fruitEmojis">
+    <span class="emoji" data-name="Apple" data-color="Red">🍎</span>
+    <span class="emoji" data-name="Banana" data-color="Yellow">🍌</span>
+    <span class="emoji" data-name="Grape" data-color="Purple">🍇</span>
+    <span class="emoji" data-name="Orange" data-color="Orange">🍊</span>
+    <span class="emoji" data-name="Strawberry" data-color="Crimson">🍓</span>
+    <span class="emoji" data-name="Cherry" data-color="DarkRed">🍒</span>
+    <span class="emoji" data-name="Pineapple" data-color="GoldenRod">🍍</span>
+    <span class="emoji" data-name="Watermelon" data-color="Green">🍉</span>
+  </div>
+
+  <div class="info-box">
+    <div id="colorBox" class="color-box"></div>
+    <div id="fruitName"></div>
+  </div>
+
+  <div id="quizPrompt">Find the <span id="quizColor"></span> fruit!</div>
+  <div id="score">Score: 0</div>
+  <button id="nextBtn">Next Fruit</button>
+
+  <audio id="bgMusic" src="kids-happy-335134.mp3" autoplay loop muted></audio>
+
+  <script>
+    const bgMusic = document.getElementById('bgMusic');
+    const soundToggle = document.getElementById('soundToggle');
+    const volumeSlider = document.getElementById('volumeSlider');
+
+    // Enable music on first interaction
+    function enableMusic() {
+      bgMusic.muted = false;
+      bgMusic.volume = parseFloat(volumeSlider.value); // set initial volume
+      bgMusic.play().catch(e => console.log("Autoplay blocked:", e));
+      soundToggle.textContent = "🔊";
+      document.removeEventListener('click', enableMusic);
+    }
+    document.addEventListener('click', enableMusic);
+
+    // Toggle mute/unmute
+    soundToggle.addEventListener('click', () => {
+      bgMusic.muted = !bgMusic.muted;
+      soundToggle.textContent = bgMusic.muted ? "🔇" : "🔊";
+    });
+
+    // Volume slider controls background music only
+    volumeSlider.addEventListener('input', () => {
+      bgMusic.volume = parseFloat(volumeSlider.value);
+    });
+
+    let voices = [];
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+
+  // If no voices are loaded yet, try again shortly
+  if (voices.length === 0) {
+    setTimeout(loadVoices, 100);
+  }
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+const speak = (text) => {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.volume = 1; // Always use full volume for AI voice
+
+  const preferredNames = ['samantha', 'zira', 'karen', 'google us english', 'microsoft zira'];
+  let femaleVoice = voices.find(voice =>
+    preferredNames.some(name => voice.name.toLowerCase().includes(name))
+  );
+
+  // Fallback: any 'en-US' female-sounding voice
+  if (!femaleVoice) {
+    femaleVoice = voices.find(voice =>
+      voice.lang === 'en-US' &&
+      (voice.name.toLowerCase().includes('female') || voice.name.toLowerCase().includes('woman'))
+    );
+  }
+
+  if (femaleVoice) {
+    utterance.voice = femaleVoice;
+  }
+
+  speechSynthesis.cancel(); // Stop any existing speech
+  speechSynthesis.speak(utterance);
+};
+
+    const emojis = document.querySelectorAll('.emoji');
+    const colorBox = document.getElementById('colorBox');
+    const fruitNameDiv = document.getElementById('fruitName');
+    const quizColorSpan = document.getElementById('quizColor');
+    const scoreDiv = document.getElementById('score');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let score = 0;
+    const fruits = Array.from(emojis).map(e => ({
+      name: e.getAttribute('data-name'),
+      color: e.getAttribute('data-color').toLowerCase(),
+      element: e
+    }));
+
+    let currentQuizFruit;
+
+    function setNextQuizFruit() {
+      const randomIndex = Math.floor(Math.random() * fruits.length);
+      currentQuizFruit = fruits[randomIndex];
+      quizColorSpan.textContent = currentQuizFruit.color;
+      colorBox.style.backgroundColor = '';
+      colorBox.textContent = '';
+      fruitNameDiv.textContent = '';
+    }
+
+    emojis.forEach(emoji => {
+      emoji.addEventListener('click', () => {
+        const name = emoji.getAttribute('data-name');
+        const color = emoji.getAttribute('data-color');
+
+        colorBox.style.backgroundColor = color.toLowerCase();
+        colorBox.textContent = color;
+        fruitNameDiv.textContent = name;
+
+        if (color.toLowerCase() === currentQuizFruit.color.toLowerCase()) {
+          speak(`Correct! This is a ${color} ${name}.`);
+          score++;
+          alert('🎉 Correct! Well done!');
+          scoreDiv.textContent = `Score: ${score}`;
+          setNextQuizFruit();
+        } else {
+          const wrongMsg = `Uh-oh! That's not correct. This is a ${color.toLowerCase()} ${name}.`;
+          speak(wrongMsg);
+          alert(`Oops! ${wrongMsg}`);
+        }
+      });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      setNextQuizFruit();
+    });
+
+    window.onload = () => {
+      setNextQuizFruit();
+    };
+  </script>
+</body>
+</html>
